@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A little surprise</title>
+<meta name="claude:search" content="An interactive greeting card: open a gift, light a lantern, pop balloons with kind notes and open a letter. An editor switches between birthday, Christmas, New Year and cheer-up wording and changes names and text.">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Kalam&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#17324d;--ac:#ffc65c;--ink:#fff8ea;--paper:#fff8ea;--pt:#33261d;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.5 'Young Serif',Georgia,serif;text-align:center;overflow-x:hidden;transition:background .6s}
+main{max-width:430px;margin:auto;padding:64px 20px;min-height:85vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px}
+h1{font-size:2.3rem;line-height:1.15;margin:0;font-weight:400}p{margin:0}
+button{font:inherit;cursor:pointer}
+.go{background:var(--ac);color:#241a10;border:0;border-radius:40px;padding:13px 34px}
+.big{font-size:110px;background:none;border:0;animation:bob 2s infinite ease-in-out}
+.tree{background:none;border:0;padding:0;width:100%}.tree svg{width:100%;display:block}
+.fl{transform:scale(.25);transform-box:fill-box;transform-origin:center;opacity:.8;transition:transform 1s cubic-bezier(.3,1.6,.5,1),opacity 1s}.on .fl{transform:scale(1);opacity:1}
+.balls{display:grid;grid-template-columns:1fr 1fr;gap:80px 50px;padding-bottom:65px}
+.ball{position:relative}.ball::before{content:"";position:absolute;left:39px;top:108px;width:12px;height:10px;background:inherit;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ball::after{content:"";position:absolute;left:36px;top:116px;width:18px;height:62px;border-left:2px solid var(--ink);border-radius:50%;opacity:.7}
+.ball{width:90px;height:112px;border:0;border-radius:50%;background:var(--ac);animation:bob 3s infinite ease-in-out}
+.ball:nth-child(2){background:#ff8fa3;animation-delay:.5s}.ball:nth-child(3){background:#7fd8be;animation-delay:1s}.ball:nth-child(4){background:#b9a4ff;animation-delay:1.5s}
+.ball.pop{animation:pop .3s forwards}
+.letter{background:var(--paper);color:var(--pt);border-radius:6px;padding:22px;width:100%;text-align:left;font:19px/1.8 Kalam,cursive;white-space:pre-wrap;min-height:240px}
+.bit{position:fixed;top:-20px;pointer-events:none;animation:fall 3s linear forwards}
+#edit{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top,0px));background:var(--paper);color:var(--pt);border:0;border-radius:20px;padding:5px 16px;z-index:2}
+dialog{width:min(92vw,400px);border:0;border-radius:12px;background:var(--paper);color:var(--pt);text-align:left}
+dialog label{display:block;margin-bottom:10px;font-size:15px}
+input,select,textarea{width:100%;font:16px Kalam,cursive;padding:6px;background:#fff;color:#222;border:1px solid #bbb;border-radius:6px}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes pop{to{transform:scale(1.6);opacity:0;visibility:hidden}}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}.bit{display:none}}
+</style>
+</head>
+<body>
+<button id="edit">Edit</button>
+<main id="stage" aria-live="polite"></main>
+<dialog id="dlg">
+<label>Occasion<select id="occ"></select></label>
+<label>Or type your own occasion<input id="own" placeholder="e.g. Eid Mubarak"></label>
+<label>Your name<input id="from"></label>
+<label>Headline<input id="head"></label>
+<label>Balloon notes (one per line, up to 4)<textarea id="notes" rows="4"></textarea></label>
+<label>Letter<textarea id="msg" rows="5"></textarea></label>
+<button class="go" id="save">Show my card</button>
+</dialog>
+<script>
+const P={
+tired:{n:"Tired or feeling down",bg:"#17324d",ac:"#ffc65c",i:"🏮",b:"✨",head:"Rest. You’ve done enough today.",notes:["You keep going even when it’s heavy","A slow day is not a wasted day","You don’t have to be okay all the time","I’m glad you’re here"],msg:"I know you’ve been really tired lately.\n\nYou don’t need to reply or be cheerful. Eat something, drink some water and sleep if you can.\n\nI’m here when you want to talk."},
+birthday:{n:"Happy birthday",bg:"#6d1f45",ac:"#ffb3c1",i:"🎂",b:"🎉",head:"Happy birthday",notes:["You make ordinary days better","You listen properly","Your laugh is contagious","You’re kind when nobody’s watching"],msg:"Happy birthday!\n\nI hope this year brings you peace, good health and plenty of reasons to smile."},
+christmas:{n:"Merry Christmas",bg:"#0f4a36",ac:"#f4c95d",i:"🎄",b:"❄️",head:"Merry Christmas",notes:["You bring warmth with you","You remember the little things","You’re generous with your time","Being around you feels easy"],msg:"Merry Christmas!\n\nI hope your day is warm, calm and full of good food and good people."},
+newyear:{n:"Happy New Year",bg:"#2a1d5c",ac:"#8ee3f5",i:"🎆",b:"🎇",head:"Happy New Year",notes:["You got through a whole year","You grew, even if it was quiet","You helped more than you know","Good things can still surprise you"],msg:"Happy New Year!\n\nI hope it’s gentle with you and gives you what you’ve been working for."},
+custom:{n:"Type my own",bg:"#4a2545",ac:"#ffc9a9",i:"🌸",b:"🌸",head:"Thinking of you",notes:["You matter to me","You make things better","I notice how hard you try","I’m glad I know you"],msg:"I wanted you to know I’m thinking of you today."}};
+const $=id=>document.getElementById(id),S=$("stage");
+let c={occ:"tired",to:"you",from:"Someone who cares",...P.tired},timer;
+try{c={...c,...JSON.parse(localStorage.getItem("card")||"{}")}}catch(e){}
+function theme(){const t=P[c.occ]||P.tired;document.documentElement.style.setProperty("--bg",t.bg);document.documentElement.style.setProperty("--ac",t.ac);return t}
+function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;S.append(e);return e}
+function rain(x){const s=x||theme().b;for(let i=0;i<24;i++){const d=document.createElement("span");d.className="bit";d.textContent=s;d.style.left=Math.random()*95+"vw";d.style.animationDelay=Math.random()+"s";document.body.append(d);setTimeout(()=>d.remove(),4200)}}
+function start(){clearTimeout(timer);S.textContent="";theme();el("button","🎁","big",lamp).setAttribute("aria-label","Open the gift");el("h1","A surprise for you");el("p",c.from+" made this for you. Tap the gift.")}
+function tree(){const at=[[55,95],[80,70],[105,98],[70,125],[120,55],[145,35],[170,60],[140,85],[195,40],[225,62],[200,90],[250,85],[232,115],[265,125],[175,110],[100,140],[212,135],[128,120],[160,140],[45,125],[280,100],[90,45]];
+const petal='<path d="M0 0C-9-6-9-18-3-19L0-15L3-19C9-18 9-6 0 0Z"/>';
+return '<svg viewBox="0 0 320 290" aria-hidden="true"><g fill="none" stroke="#8a5a44" stroke-linecap="round"><path stroke-width="16" d="M165 285C158 240 172 215 158 175"/><path stroke-width="8" d="M158 180C130 140 95 130 55 100M160 190C185 140 225 130 265 115M158 175C150 120 160 80 145 40"/><path stroke-width="4" d="M105 135L80 70M135 150L120 55M200 143L195 40M225 130L280 100M153 100L200 60M70 110L45 125"/></g>'+at.map((p,i)=>'<g transform="translate('+p+') scale(1.15)"><g class="fl" style="transition-delay:'+i*70+'ms" fill="'+(i%3?"#ffb7cd":"#ffd9e4")+'">'+[0,72,144,216,288].map(r=>'<g transform="rotate('+r+')">'+petal+'</g>').join("")+'<circle r="3.5" fill="#d9486f"/></g></g>').join("")+'</svg>'}
+function lamp(){S.textContent="";const h=el("h1","First, something to bloom"),b=el("button","","tree",()=>{b.classList.add("on");b.onclick=null;h.textContent=c.head;p.textContent="";petals();el("button","Keep going","go",balls)});b.innerHTML=tree();b.setAttribute("aria-label","Make the tree blossom");const p=el("p","Tap the tree")}
+function petals(){rain("🌸")}
+function balls(){S.textContent="";el("h1","Pop the balloons");const g=el("div","","balls"),out=el("p","Each one holds a note.");const notes=c.notes.filter(x=>x.trim()).slice(0,4);let left=notes.length;if(!left)return envelope();
+notes.forEach((n,i)=>{const b=document.createElement("button");b.className="ball";b.setAttribute("aria-label","Balloon "+(i+1));b.onclick=()=>{b.onclick=null;b.classList.add("pop");out.textContent=n;if(!--left)el("button","One last thing","go",envelope)};g.append(b)})}
+function envelope(){S.textContent="";el("h1","A letter for you");el("button","💌","big",letter).setAttribute("aria-label","Open the letter");el("p","Tap to open it")}
+function letter(){S.textContent="";rain();const d=el("div","","letter"),a=Array.from(c.msg+"\n\n"+c.from);let i=0;(function type(){d.textContent+=a[i++]||"";if(i<a.length)timer=setTimeout(type,30);else el("button","Watch again","go",start)})()}
+const F=["from","head","msg"];
+for(const k in P)$("occ").add(new Option(P[k].n,k));
+function fill(o){F.forEach(k=>$(k).value=o[k]);$("notes").value=o.notes.join("\n")}
+$("edit").onclick=()=>{$("occ").value=c.occ;$("own").value=c.occ==="custom"?c.head:"";fill(c);$("dlg").showModal()};
+$("own").oninput=e=>{const v=e.target.value;if($("occ").value!=="custom"){$("occ").value="custom";fill({...P.custom,from:$("from").value})}$("head").value=v||P.custom.head};
+$("occ").onchange=e=>($("own").value="",fill)({...P[e.target.value],from:$("from").value});
+$("save").onclick=()=>{c.occ=$("occ").value;F.forEach(k=>c[k]=$(k).value);c.notes=$("notes").value.split("\n");try{localStorage.setItem("card",JSON.stringify(c))}catch(e){}$("dlg").close();start()};
+start();
+</script>
+</body>
+</html>
